@@ -16,6 +16,7 @@ app.use(express.json());
 
 let sock = null;
 let isConnected = false;
+let latestQr = null;
 
 async function startWhatsApp() {
   const { state, saveCreds } = await useMultiFileAuthState('./auth_info');
@@ -34,8 +35,9 @@ async function startWhatsApp() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
+      latestQr = qr;
       console.log('\n=================================================');
-      console.log('ESCANEIE O QR CODE ABAIXO COM O WHATSAPP SECUNDARIO:');
+      console.log('ESCANEIE O QR CODE ACESSANDO /qr NO NAVEGADOR:');
       console.log('=================================================\n');
       qrcode.generate(qr, { small: true });
     }
@@ -57,6 +59,17 @@ async function startWhatsApp() {
 
 app.get('/status', (req, res) => {
   res.json({ ok: true, connected: isConnected });
+});
+
+app.get('/qr', (req, res) => {
+  if (isConnected) {
+    return res.send('<html><body style="font-family:sans-serif;text-align:center;padding:40px;"><h2>✅ WhatsApp ja conectado com sucesso!</h2></body></html>');
+  }
+  if (!latestQr) {
+    return res.send('<html><head><meta http-equiv="refresh" content="3"></head><body style="font-family:sans-serif;text-align:center;padding:40px;"><h2>⏳ Gerando QR Code... aguarde 3 segundos.</h2></body></html>');
+  }
+  const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=340x340&data=${encodeURIComponent(latestQr)}`;
+  res.send(`<html><head><meta http-equiv="refresh" content="20"></head><body style="font-family:sans-serif;text-align:center;padding:30px;background:#f8fafc;"><h2>📱 Escaneie com o WhatsApp (47) 99254-9997</h2><p>Aparelhos conectados → Conectar aparelho</p><img src="${qrImg}" style="border:12px solid #fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.1);"/></body></html>`);
 });
 
 async function handleSend(req, res) {
