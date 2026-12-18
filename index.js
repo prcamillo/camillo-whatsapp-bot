@@ -90,9 +90,17 @@ async function handleSend(req, res) {
   }
 
   try {
-    const jid = `${rawPhone}@s.whatsapp.net`;
-    await sock.sendMessage(jid, { text });
-    return res.json({ ok: true, message: 'Mensagem enviada via servidor proprio!' });
+    let targetJid = `${rawPhone}@s.whatsapp.net`;
+    const [result] = await sock.onWhatsApp(rawPhone);
+    if (result?.exists && result?.jid) {
+      targetJid = result.jid;
+    } else if (rawPhone.startsWith('5547') && rawPhone.length === 12) {
+      const withNine = '55479' + rawPhone.slice(4);
+      const [res9] = await sock.onWhatsApp(withNine);
+      if (res9?.exists && res9?.jid) targetJid = res9.jid;
+    }
+    await sock.sendMessage(targetJid, { text });
+    return res.json({ ok: true, message: 'Mensagem enviada via servidor proprio!', jid: targetJid });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });
   }
