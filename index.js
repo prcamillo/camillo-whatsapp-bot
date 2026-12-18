@@ -7,7 +7,7 @@ const {
   DisconnectReason,
   fetchLatestBaileysVersion,
   Browsers,
-} = require('@whiskeysockets/baileys');
+} = require('baileys');
 
 const PORT = process.env.PORT || 3030;
 const API_KEY = process.env.BOT_API_KEY || 'camillo2026';
