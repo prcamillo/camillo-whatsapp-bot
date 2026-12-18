@@ -6,6 +6,7 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  Browsers,
 } = require('@whiskeysockets/baileys');
 
 const PORT = process.env.PORT || 3030;
@@ -26,6 +27,7 @@ async function startWhatsApp() {
     version,
     auth: state,
     logger: pino({ level: 'silent' }),
+    browser: Browsers.ubuntu('Chrome'),
     printQRInTerminal: false,
   });
 
@@ -91,13 +93,13 @@ async function handleSend(req, res) {
 
   try {
     let targetJid = `${rawPhone}@s.whatsapp.net`;
-    const [result] = await sock.onWhatsApp(rawPhone);
-    if (result?.exists && result?.jid) {
-      targetJid = result.jid;
-    } else if (rawPhone.startsWith('5547') && rawPhone.length === 12) {
-      const withNine = '55479' + rawPhone.slice(4);
-      const [res9] = await sock.onWhatsApp(withNine);
-      if (res9?.exists && res9?.jid) targetJid = res9.jid;
+    try {
+      const [result] = await sock.onWhatsApp(rawPhone);
+      if (result?.exists && result?.jid) {
+        targetJid = result.jid;
+      }
+    } catch (lookupErr) {
+      console.warn('[WhatsApp] onWhatsApp lookup fallback:', lookupErr.message);
     }
     await sock.sendMessage(targetJid, { text });
     return res.json({ ok: true, message: 'Mensagem enviada via servidor proprio!', jid: targetJid });
