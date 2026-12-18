@@ -28,6 +28,8 @@ async function startWhatsApp() {
     auth: state,
     logger: pino({ level: 'silent' }),
     browser: Browsers.ubuntu('Chrome'),
+    syncFullHistory: false,
+    markOnlineOnConnect: false,
     printQRInTerminal: false,
   });
 
@@ -104,7 +106,14 @@ async function handleSend(req, res) {
     await sock.sendMessage(targetJid, { text });
     return res.json({ ok: true, message: 'Mensagem enviada via servidor proprio!', jid: targetJid });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
+    console.error('[WhatsApp] Erro completo no sendMessage:', err);
+    return res.status(500).json({
+      ok: false,
+      error: err.message,
+      output: err.output || null,
+      data: err.data || null,
+      stack: err.stack ? err.stack.split('\n').slice(0, 4) : null,
+    });
   }
 }
 
